@@ -1,0 +1,30 @@
+brands:
+  - name: Mullucks
+    domain: mullucks.co.uk
+    sitemap: https://www.mullucks.co.uk/sitemap_index.xml
+    blog_url_pattern: /guides/
+
+  - name: CJ Hole
+    domain: cjhole.co.uk
+    sitemap: https://www.cjhole.co.uk/sitemap_index.xml
+    blog_url_pattern: /guides/
+
+  - name: Whitegates
+    domain: whitegates.co.uk
+    sitemap: https://www.whitegates.co.uk/sitemap_index.xml
+    blog_url_pattern: /guides/
+
+  - name: Parkers Properties
+    domain: parkersproperties.co.uk
+    sitemap: https://www.parkersproperties.co.uk/sitemap_index.xml
+    blog_url_pattern: /guides/
+
+  - name: Ellis and Co
+    domain: ellisandco.co.uk
+    sitemap: https://www.ellisandco.co.uk/sitemap_index.xml
+    blog_url_pattern: /guides/
+
+  - name: Martin and Co
+    domain: martinco.com
+    sitemap: https://www.martinco.com/sitemap_index.xml
+    blog_url_pattern: /guides/

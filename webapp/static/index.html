@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Content Gap Pipeline</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --border: #dde1e6;
+    --text: #1a1d21;
+    --muted: #6b7280;
+    --accent: #2f6feb;
+    --accent-hover: #2359c4;
+    --ok: #1a7f37;
+    --err: #cf222e;
+    --running: #9a6700;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1116;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #9198a1;
+      --accent: #4c8dff;
+      --accent-hover: #6ba1ff;
+      --ok: #3fb950;
+      --err: #f85149;
+      --running: #d29922;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 48px 16px;
+  }
+  main { width: 100%; max-width: 520px; }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; }
+  p.subtitle { color: var(--muted); margin: 0 0 28px; font-size: 0.9rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+  }
+  label { display: block; font-size: 0.85rem; font-weight: 600; margin: 16px 0 6px; }
+  label:first-of-type { margin-top: 0; }
+  select, input[type="text"] {
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.9rem;
+  }
+  .competitor-row { display: flex; flex-direction: column; gap: 8px; }
+  button#run-btn {
+    margin-top: 20px;
+    width: 100%;
+    padding: 11px;
+    border: none;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button#run-btn:hover:not(:disabled) { background: var(--accent-hover); }
+  button#run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  #status-area {
+    margin-top: 20px;
+    padding: 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    display: none;
+  }
+  #status-area.visible { display: block; }
+  .status-line { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .dot.idle { background: var(--muted); }
+  .dot.running { background: var(--running); animation: pulse 1.4s ease-in-out infinite; }
+  .dot.done { background: var(--ok); }
+  .dot.failed { background: var(--err); }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+  #status-step { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+  #status-error {
+    margin-top: 8px;
+    font-size: 0.82rem;
+    color: var(--err);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  a#download-btn {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    background: var(--ok);
+    color: #fff;
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Content Gap Pipeline</h1>
+  <p class="subtitle">Run the full keyword-to-brief pipeline for a brand and download the result.</p>
+
+  <div class="card">
+    <label for="brand-select">Brand</label>
+    <select id="brand-select"><option>Loading brands&hellip;</option></select>
+
+    <label>Competitor domains (up to 3)</label>
+    <div class="competitor-row">
+      <input type="text" class="competitor-input" placeholder="competitor1.co.uk">
+      <input type="text" class="competitor-input" placeholder="competitor2.co.uk">
+      <input type="text" class="competitor-input" placeholder="competitor3.co.uk">
+    </div>
+
+    <button id="run-btn">Run</button>
+
+    <div id="status-area">
+      <div class="status-line">
+        <span class="dot idle" id="status-dot"></span>
+        <span id="status-label">Idle</span>
+      </div>
+      <div id="status-step"></div>
+      <div id="status-error"></div>
+      <a id="download-btn" href="#" style="display:none;" download>Download briefs.csv</a>
+    </div>
+  </div>
+</main>
+
+<script>
+const brandSelect = document.getElementById('brand-select');
+const runBtn = document.getElementById('run-btn');
+const statusArea = document.getElementById('status-area');
+const statusDot = document.getElementById('status-dot');
+const statusLabel = document.getElementById('status-label');
+const statusStep = document.getElementById('status-step');
+const statusError = document.getElementById('status-error');
+const downloadBtn = document.getElementById('download-btn');
+
+let pollHandle = null;
+
+async function loadBrands() {
+  try {
+    const res = await fetch('/api/brands');
+    const brands = await res.json();
+    brandSelect.innerHTML = '';
+    for (const b of brands) {
+      const opt = document.createElement('option');
+      opt.value = b.name;
+      opt.textContent = b.name;
+      brandSelect.appendChild(opt);
+    }
+  } catch (err) {
+    brandSelect.innerHTML = '<option>Failed to load brands</option>';
+  }
+}
+
+function setStatus(state, stepText, errorText) {
+  statusArea.classList.add('visible');
+  statusDot.className = 'dot ' + state;
+  const labels = { idle: 'Idle', running: 'Running', done: 'Done', failed: 'Failed' };
+  statusLabel.textContent = labels[state] || state;
+  statusStep.textContent = stepText || '';
+  statusError.textContent = errorText || '';
+  downloadBtn.style.display = 'none';
+}
+
+function stopPolling() {
+  if (pollHandle) {
+    clearInterval(pollHandle);
+    pollHandle = null;
+  }
+}
+
+async function pollStatus(jobId) {
+  try {
+    const res = await fetch(`/status/${jobId}`);
+    if (!res.ok) {
+      setStatus('failed', '', `Status check failed (HTTP ${res.status})`);
+      stopPolling();
+      runBtn.disabled = false;
+      return;
+    }
+    const data = await res.json();
+
+    if (data.status === 'running') {
+      setStatus('running', data.step || '');
+    } else if (data.status === 'done') {
+      setStatus('done', data.step || 'Done');
+      downloadBtn.href = data.download_url;
+      downloadBtn.style.display = 'inline-block';
+      stopPolling();
+      runBtn.disabled = false;
+    } else if (data.status === 'failed') {
+      setStatus('failed', data.step || '', data.error || 'Unknown error');
+      stopPolling();
+      runBtn.disabled = false;
+    }
+  } catch (err) {
+    setStatus('failed', '', 'Lost connection while polling status');
+    stopPolling();
+    runBtn.disabled = false;
+  }
+}
+
+async function runPipeline() {
+  const brand = brandSelect.value;
+  const competitors = Array.from(document.querySelectorAll('.competitor-input'))
+    .map(el => el.value.trim())
+    .filter(Boolean);
+
+  if (!brand) return;
+  if (competitors.length === 0) {
+    setStatus('failed', '', 'Enter at least one competitor domain');
+    return;
+  }
+
+  runBtn.disabled = true;
+  setStatus('running', 'Starting…');
+
+  try {
+    const res = await fetch('/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ brand, competitors }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      setStatus('failed', '', body.detail || `Failed to start (HTTP ${res.status})`);
+      runBtn.disabled = false;
+      return;
+    }
+    const data = await res.json();
+    stopPolling();
+    pollHandle = setInterval(() => pollStatus(data.job_id), 5000);
+    pollStatus(data.job_id);
+  } catch (err) {
+    setStatus('failed', '', 'Could not reach the server');
+    runBtn.disabled = false;
+  }
+}
+
+runBtn.addEventListener('click', runPipeline);
+loadBrands();
+</script>
+</body>
+</html>
