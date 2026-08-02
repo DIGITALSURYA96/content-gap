@@ -246,7 +246,7 @@ drop and the final count.
 
 **Pipeline** (`content_gap_pipeline/cluster_keywords.py`):
 1. **Embed** every `normalised_keyword` with `sentence-transformers`
-   (`CLUSTER_EMBEDDING_MODEL`, default `all-MiniLM-L6-v2`).
+   (`CLUSTER_EMBEDDING_MODEL`, default `paraphrase-MiniLM-L3-v2`).
 2. **Cluster** with `sklearn.cluster.AgglomerativeClustering`
    (`n_clusters=None`, cosine metric, `CLUSTER_DISTANCE_THRESHOLD` default
    0.3, `CLUSTER_LINKAGE` default `average`).
@@ -381,7 +381,7 @@ real file/column by default (`BLOG_CORPUS_CSV_PATH`,
 **Pipeline** (`content_gap_pipeline/coverage_check.py`):
 1. **Embed the blog corpus**: `title + h1 + first 500 chars of the body`
    per post, via `sentence-transformers` (`COVERAGE_EMBEDDING_MODEL`,
-   default `all-MiniLM-L6-v2` — a separate config from Step 5's, even
+   default `paraphrase-MiniLM-L3-v2` — a separate config from Step 5's, even
    though they default to the same model). Cached to
    `data/output/blog_embeddings.npy` plus a companion
    `blog_embeddings_index.json` (url → content hash → row) so a post whose
@@ -632,7 +632,7 @@ during this testing, both before the successful run above:
   making the same bug appear to persist. Found via `Get-NetTCPConnection`
   and killed by PID.
 
-**Deployment**: `Dockerfile` pre-downloads the `all-MiniLM-L6-v2` embedding
+**Deployment**: `Dockerfile` pre-downloads the `paraphrase-MiniLM-L3-v2` embedding
 model at build time (so the container has no runtime dependency on internet
 access for it), copies only `content_gap_pipeline/`, `webapp/`, and
 `brands.yaml` (see `.dockerignore` — `.env` is deliberately never baked into

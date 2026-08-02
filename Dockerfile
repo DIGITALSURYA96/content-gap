@@ -13,7 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Pre-download the embedding model at build time so the container has no
 # runtime dependency on internet access for it, and the first Step 5/8 run
 # isn't slowed down by a cold download.
-RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('paraphrase-MiniLM-L3-v2')"
 
 COPY content_gap_pipeline/ ./content_gap_pipeline/
 COPY webapp/ ./webapp/
