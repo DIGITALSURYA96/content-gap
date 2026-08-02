@@ -181,7 +181,7 @@ class ClusterConfig:
     output_dir: Path = _env_path("CLUSTER_OUTPUT_DIR", OUTPUT_DIR)
     topic_registry_path: Path = _env_path("CLUSTER_TOPIC_REGISTRY_PATH", DATA_DIR / "topic_registry.json")
 
-    embedding_model_name: str = os.getenv("CLUSTER_EMBEDDING_MODEL", "paraphrase-MiniLM-L3-v2")
+    embedding_model_name: str = os.getenv("CLUSTER_EMBEDDING_MODEL", "all-MiniLM-L6-v2")
 
     # Agglomerative clustering: cosine distance, no fixed cluster count -
     # clusters merge until the nearest pair exceeds this distance.
@@ -233,7 +233,7 @@ class CoverageConfig:
     blog_body_column: str = os.getenv("BLOG_CORPUS_BODY_COLUMN", "content_excerpt")
     blog_body_chars: int = _env_int("BLOG_CORPUS_BODY_CHARS", 500)
 
-    embedding_model_name: str = os.getenv("COVERAGE_EMBEDDING_MODEL", "paraphrase-MiniLM-L3-v2")
+    embedding_model_name: str = os.getenv("COVERAGE_EMBEDDING_MODEL", "all-MiniLM-L6-v2")
     blog_embeddings_path: Path = _env_path("COVERAGE_BLOG_EMBEDDINGS_PATH", OUTPUT_DIR / "blog_embeddings.npy")
     blog_embeddings_index_path: Path = _env_path(
         "COVERAGE_BLOG_EMBEDDINGS_INDEX_PATH", OUTPUT_DIR / "blog_embeddings_index.json"
